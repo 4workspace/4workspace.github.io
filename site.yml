@@ -1,0 +1,70 @@
+# Site-wide content. Projects live in projects/<slug>/index.md.
+name: Ahmet Çetin
+role: Embedded Software Engineer
+url: https://4workspace.github.io
+description: >-
+  Portfolio of Ahmet Çetin, embedded software engineer: firmware, motion control,
+  industrial communication and PCB design.
+
+about: >-
+  Embedded software engineer with 5+ years of experience on medical, defense and industrial
+  automation products, and a B.Sc. in Electrical & Electronics Engineering from Erciyes
+  University (2020). I work on C/C++ firmware, motion control, PLC programming and
+  hardware–software integration, with a focus on software development, system integration
+  and verification.
+
+focus:
+  - [Firmware, "STM32 (Cortex-M0 / M4 / M33) and ESP32: drivers, bootloaders, RTOS, low-power design"]
+  - [Motion control, "Servo systems with resolver, SSI and encoder feedback"]
+  - [Industrial communication, "EtherCAT, CiA 402, Modbus TCP, RS-485; PLC logic in ST and FBD"]
+  - [HMI & verification, "Qt/QML on embedded Linux, Python test automation, digital twin and HIL"]
+
+links:
+  github: https://github.com/4workspace
+  linkedin: https://www.linkedin.com/in/acetin7/
+
+experience:
+  - dates: [Apr 2026, Present]
+    current: true
+    org: Digitest Savunma ve Havacılık
+    role: Embedded Software Engineer · R&D
+    sector: Defense & aerospace
+    text: >-
+      Motion control for servo systems with resolver, SSI and encoder feedback: speed, position,
+      acceleration and braking control, safe motion limits and seamless switching between control
+      modes. EtherCAT / CiA 402 and Modbus TCP integration with PLCs and servo drives, modular PLC
+      logic and state machines in ST and FBD, digital-twin and HIL testing, and Python test automation.
+  - dates: [Aug 2025, Sep 2026]
+    org: Freelance
+    role: Embedded Software Consultant · Part-time
+    sector: Food industry
+    text: Embedded software consulting for food-industry clients.
+  - dates: [Aug 2024, Aug 2025]
+    org: KTS Ltd
+    role: Embedded Software Engineer
+    sector: Automotive
+    text: >-
+      C/C++ software on embedded Linux and Qt/QML HMIs cross-compiled for several target boards.
+      ESP32 firmware with UART, I2C and SPI peripherals, Nextion display HMIs and
+      Firebase-connected devices.
+  - dates: [Jan 2024, Aug 2024]
+    org: Proted
+    role: Embedded Software Engineer
+    sector: Medical · Rehabilitation
+    text: >-
+      STM32 firmware on Cortex-M0, M4 and M33: BLE connectivity, IMU sensor processing, bootloader
+      architecture and firmware updates, ADC / PWM / DMA / timer / encoder drivers, and real-time,
+      low-power optimisation.
+  - dates: [Jul 2021, Dec 2023]
+    org: Private-sector R&D
+    role: Embedded Systems Engineer
+    sector: Defense · Industrial · Medical
+    text: >-
+      Hardware and firmware for defense, industrial and medical products: driver and application
+      layers over PWM, ADC, DAC, timers, DMA, interrupts and I2C / SPI / UART / RS-485; RF units,
+      motor control and portable power systems; debugging and revising existing firmware.
+  - dates: ["2016", "2020"]
+    org: Erciyes University
+    role: B.Sc. Electrical & Electronics Engineering
+    sector: Education
+    text: "Graduation project: design and embedded firmware of an electroporation device."
