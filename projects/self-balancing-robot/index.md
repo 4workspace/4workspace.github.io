@@ -11,7 +11,8 @@ status: Simulation
 icon: chip
 order: 0
 tags: [ROS 2 Jazzy, Gazebo Harmonic, LQR, EKF, Python, C++]
-cover: 01-hero.webp
+cover: 01-hero.webp              # card on the home page and link previews
+hero: 06-balance-and-tracking.mp4 # top of this page: autoplays muted, looped
 specs:
   Robots: Propeller-assisted two-wheeled robot · LimX TRON1 (wheel-legged, legs locked)
   Control: PID, cascaded PID, LQR / LQI, two-input LQR, predictive stabilisation with thrust allocation
@@ -21,12 +22,13 @@ specs:
   Stack: ROS 2 Jazzy · Gazebo Harmonic · ros2_control, in a distrobox container
   Video run: No fall, peak lean 12.5°, peak wheel torque 20 N·m
 gallery:
-  - file: 01-hero.webp
-    caption: LimX TRON1 with the camera gimbal mounted on its top plate
   - file: 06-balance-and-tracking.mp4
+    speed: 1.5
     caption: >-
       Balancing under LQR + EKF while the gimbal turns to three targets, then recovering
-      from a 150 N push at 20 s
+      from a 150 N push at 20 s (played at 1.5× speed)
+  - file: 01-hero.webp
+    caption: LimX TRON1 with the camera gimbal mounted on its top plate
   - file: 02-gimbal-closeup.webp
     caption: Gimbal and camera payload, aimed toward the viewer
   - file: 03-gimbal-forward.webp

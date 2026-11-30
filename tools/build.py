@@ -103,7 +103,7 @@ def human_size(n: int) -> str:
     return ""
 
 
-def media_item(project_dir: Path, slug: str, name: str, caption: str = "") -> dict | None:
+def media_item(project_dir: Path, slug: str, name: str, caption: str = "", speed: float = 1.0) -> dict | None:
     path = project_dir / "media" / name
     if not path.exists():
         print(f"  ! {slug}: media/{name} not found")
@@ -112,7 +112,7 @@ def media_item(project_dir: Path, slug: str, name: str, caption: str = "") -> di
     ext = path.suffix.lower()
     if ext in VIDEO_EXT:
         poster = path.with_name(path.stem + ".poster.webp")
-        return {"type": "video", "src": url, "caption": caption,
+        return {"type": "video", "src": url, "caption": caption, "speed": float(speed),
                 "poster": f"/projects/{slug}/media/{poster.name}" if poster.exists() else ""}
     thumb = path.with_name(path.stem + ".thumb" + path.suffix)
     with Image.open(path) as im:
@@ -128,19 +128,22 @@ def load_project(project_dir: Path) -> dict:
     slug = project_dir.name
     media_dir = project_dir / "media"
     if meta.get("gallery"):
-        entries = [(g["file"], g.get("caption", "")) for g in meta["gallery"]]
+        entries = [(g["file"], g.get("caption", ""), g.get("speed", 1.0)) for g in meta["gallery"]]
     elif media_dir.exists():
-        entries = [(p.name, "") for p in sorted(media_dir.iterdir())
+        entries = [(p.name, "", 1.0) for p in sorted(media_dir.iterdir())
                    if p.suffix.lower() in IMAGE_EXT | VIDEO_EXT
                    and ".thumb." not in p.name and ".poster." not in p.name]
     else:
         entries = []
-    media = [m for m in (media_item(project_dir, slug, f, c) for f, c in entries) if m]
-    cover = None
-    if meta.get("cover"):
-        cover = next((m for m in media if m["src"].endswith("/" + meta["cover"])), None) \
-            or media_item(project_dir, slug, meta["cover"])
-    cover = cover or (media[0] if media else None)
+    media = [m for m in (media_item(project_dir, slug, f, c, s) for f, c, s in entries) if m]
+
+    def find(name):
+        return next((m for m in media if m["src"].endswith("/" + name)), None) \
+            or media_item(project_dir, slug, name)
+
+    cover = find(meta["cover"]) if meta.get("cover") else None
+    cover = cover or next((m for m in media if m["type"] == "image"), None) or (media[0] if media else None)
+    hero = find(meta["hero"]) if meta.get("hero") else None   # top of the project page; may be a video
 
     labels = {f["file"]: f.get("label", "") for f in meta.get("files", [])}
     files = []
@@ -155,7 +158,7 @@ def load_project(project_dir: Path) -> dict:
         "year": meta.get("year", ""), "category": meta.get("category", ""), "role": meta.get("role", ""),
         "status": meta.get("status", ""), "icon": meta.get("icon", "chip"), "order": meta.get("order", 99),
         "tags": meta.get("tags", []), "specs": meta.get("specs", {}) or {}, "links": meta.get("links", []),
-        "media": media, "cover": cover, "files": files,
+        "media": media, "cover": cover, "hero": hero or cover, "files": files,
         "body": markdown.markdown(body, extensions=["extra", "sane_lists", "smarty"]),
     }
 
@@ -245,7 +248,8 @@ def media_tag(m: dict, thumb: bool, alt: str, eager: bool = False) -> str:
     loading = "eager" if eager else "lazy"
     if m["type"] == "video":
         poster = f' poster="{esc(m["poster"])}"' if m["poster"] else ""
-        return (f'<video class="fit-cover" src="{esc(m["src"])}#t=0.1"{poster} muted playsinline '
+        speed = f' data-speed="{m["speed"]:g}"' if m.get("speed", 1) != 1 else ""
+        return (f'<video class="fit-cover" src="{esc(m["src"])}#t=0.1"{poster}{speed} muted playsinline '
                 f'preload="metadata" aria-label="{esc(alt)}"></video>'
                 f'<span class="play-badge">{icon("play", 18)}</span>')
     src = m["thumb"] if thumb else m["src"]
@@ -335,12 +339,21 @@ def home(site: dict, projects: list[dict]) -> str:
 
 def project_page(p: dict, prev: dict | None, nxt: dict | None) -> str:
     status = f'<span class="status">{esc(p["status"])}</span>' if p["status"] else ""
-    cover_idx = p["media"].index(p["cover"]) if p["cover"] in p["media"] else -1
-    if p["cover"]:
-        attrs = f' data-open="{cover_idx}" role="button" tabindex="0" aria-label="Open image viewer"' \
-            if cover_idx >= 0 else ""
-        hero = (f'<figure class="stage stage-hero"{attrs}>{media_tag(p["cover"], False, p["title"], True)}'
-                f'</figure>')
+    h = p["hero"]
+    hero_idx = p["media"].index(h) if h in p["media"] else -1
+    attrs = f' data-open="{hero_idx}" role="button" tabindex="0" aria-label="Open media viewer"' \
+        if hero_idx >= 0 else ""
+    if h and h["type"] == "video":
+        # autoplays muted and looped (paused by site.js for prefers-reduced-motion)
+        poster = f' poster="{esc(h["poster"])}"' if h["poster"] else ""
+        speed = h.get("speed", 1)
+        badge = f'<span class="speed-badge">{speed:g}× speed</span>' if speed != 1 else ""
+        hero = (f'<figure class="stage stage-hero is-video"{attrs}>'
+                f'<video class="fit-cover hero-video" src="{esc(h["src"])}"{poster} data-speed="{speed:g}" '
+                f'autoplay muted loop playsinline preload="auto" aria-label="{esc(h["caption"] or p["title"])}">'
+                f'</video><span class="play-badge">{icon("play", 18)}</span>{badge}</figure>')
+    elif h:
+        hero = f'<figure class="stage stage-hero"{attrs}>{media_tag(h, False, p["title"], True)}</figure>'
     else:
         hero = f'<figure class="stage stage-hero">{placeholder(p, True)}</figure>'
 
@@ -375,7 +388,7 @@ def project_page(p: dict, prev: dict | None, nxt: dict | None) -> str:
               f'</span>{icon("next", 18)}</a>' if nxt else "<span></span>")
     pager += "</nav>"
 
-    data = json.dumps([{k: m.get(k, "") for k in ("type", "src", "poster", "caption", "w", "h")}
+    data = json.dumps([{k: m.get(k, "") for k in ("type", "src", "poster", "caption", "w", "h", "speed")}
                        for m in p["media"]], ensure_ascii=False).replace("</", "<\\/")
     return f"""<div class="wrap project">
   <a class="back" href="/#projects">{icon('back', 16)}<span>All projects</span></a>
@@ -424,6 +437,8 @@ def main() -> None:
             if (p["dir"] / sub).exists():
                 shutil.copytree(p["dir"] / sub, dest / sub)
         og = p["cover"]["src"] if p["cover"] and p["cover"]["type"] == "image" else "/static/og.png"
+        if p["hero"] and p["hero"]["type"] == "video" and p["hero"].get("poster") and og == "/static/og.png":
+            og = p["hero"]["poster"]
         prev = projects[i - 1] if i > 0 else None
         nxt = projects[i + 1] if i + 1 < len(projects) else None
         (dest / "index.html").write_text(

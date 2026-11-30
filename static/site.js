@@ -12,6 +12,37 @@
     });
   }
 
+  /* ---------- playback speed (data-speed) ---------- */
+  function setSpeed(v, s) {
+    if (!(s > 0) || s === 1) return;
+    v.defaultPlaybackRate = s;
+    v.playbackRate = s;
+  }
+  document.querySelectorAll("video[data-speed]").forEach(function (v) {
+    var s = parseFloat(v.getAttribute("data-speed"));
+    setSpeed(v, s);
+    v.addEventListener("loadedmetadata", function () { setSpeed(v, s); });
+    v.addEventListener("play", function () { if (v.playbackRate !== s) setSpeed(v, s); });
+  });
+
+  /* ---------- hero video: muted autoplay loop, unless reduced motion ---------- */
+  var heroFig = document.querySelector(".stage-hero.is-video");
+  var heroVid = heroFig ? heroFig.querySelector("video") : null;
+  var reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (heroVid) {
+    var sync = function () { heroFig.classList.toggle("is-paused", heroVid.paused); };
+    heroVid.addEventListener("play", sync);
+    heroVid.addEventListener("pause", sync);
+    if (reduceMotion) {
+      heroVid.removeAttribute("autoplay");
+      heroVid.pause();
+    } else {
+      var p = heroVid.play();
+      if (p && p.catch) p.catch(sync);
+    }
+    sync();
+  }
+
   /* ---------- card / tile videos: preview on hover ---------- */
   document.querySelectorAll(".card video, .tile video").forEach(function (v) {
     var host = v.closest(".card, .tile");
@@ -42,6 +73,10 @@
       el.autoplay = true;
       el.playsInline = true;
       if (m.poster) el.poster = m.poster;
+      if (m.speed && m.speed !== 1) {
+        setSpeed(el, m.speed);
+        el.addEventListener("loadedmetadata", function () { setSpeed(el, m.speed); });
+      }
     } else {
       el = document.createElement("img");
       el.src = m.src;
@@ -56,9 +91,12 @@
     box.querySelector(".lb-next").hidden = !multi;
   }
 
+  var heroWasPlaying = false;
+
   function open(i, from) {
     index = i;
     opener = from || null;
+    if (heroVid) { heroWasPlaying = !heroVid.paused; heroVid.pause(); }
     render();
     if (typeof box.showModal === "function") box.showModal(); else box.setAttribute("open", "");
     document.body.style.overflow = "hidden";
@@ -74,6 +112,7 @@
   box.addEventListener("close", function () {
     stage.textContent = "";
     document.body.style.overflow = "";
+    if (heroVid && heroWasPlaying) { var r = heroVid.play(); if (r && r.catch) r.catch(function () {}); }
     if (opener) opener.focus();
   });
   box.querySelector(".lb-close").addEventListener("click", close);

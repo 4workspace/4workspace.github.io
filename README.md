@@ -18,13 +18,17 @@ Ahmet Çetin. Every push to `main` rebuilds and deploys the site with GitHub Act
    icon: chip                    # placeholder icon when there is no media yet
    order: 5                      # position on the home page
    tags: [STM32, C, CAN]
-   cover: board.webp             # optional, defaults to the first gallery item
+   cover: board.webp             # optional: home-page card and link previews (defaults to the first image)
+   hero: demo.mp4                # optional: top of the project page (defaults to cover);
+                                 # a video here autoplays muted and looped
    specs:
      MCU: STM32G474
      Interface: CAN-FD
    gallery:                      # optional; without it every file in media/ is shown
      - file: board.webp
        caption: Assembled prototype
+     - file: demo.mp4
+       speed: 1.5                # optional playback speed for videos
    files:                        # optional labels for the downloads in files/
      - file: schematic.pdf
        label: Schematic (PDF)
