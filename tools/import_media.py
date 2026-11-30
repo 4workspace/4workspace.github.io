@@ -83,7 +83,7 @@ def save_video(src: Path, out: Path) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg:
         subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(src),
-                        "-vf", "scale='min(1920,iw)':-2", "-c:v", "libx264", "-crf", "26",
+                        "-vf", "scale='min(1920,iw)':-2:out_range=tv,format=yuv420p", "-color_range", "tv", "-c:v", "libx264", "-crf", "26",
                         "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                         "-c:a", "aac", "-b:a", "128k", str(out / f"{stem}.mp4")], check=True)
         subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-ss", "1", "-i", str(src),
