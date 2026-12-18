@@ -1,0 +1,66 @@
+# Turkish edition of site.yml (served under /tr/). Keys left out here are taken from site.yml.
+# Lists such as focus and experience are replaced as a whole, so keep them in step with site.yml.
+role: Gömülü Yazılım Mühendisi
+description: >-
+  Gömülü yazılım mühendisi Ahmet Çetin'in portfolyosu: firmware, hareket kontrolü,
+  endüstriyel haberleşme ve PCB tasarımı.
+
+about: >-
+  Medikal, savunma ve endüstriyel otomasyon ürünlerinde 5 yılı aşkın deneyime sahip gömülü
+  yazılım mühendisiyim; 2020'de Erciyes Üniversitesi Elektrik-Elektronik Mühendisliği
+  bölümünden lisans derecesiyle mezun oldum. C/C++ firmware, hareket kontrolü, PLC programlama
+  ve donanım–yazılım entegrasyonu üzerinde çalışıyorum; odağım yazılım geliştirme, sistem
+  entegrasyonu ve doğrulama.
+
+focus:
+  - [Firmware, "STM32 (Cortex-M0 / M4 / M33) ve ESP32: sürücüler, bootloader'lar, RTOS, düşük güç tasarımı"]
+  - [Hareket kontrolü, "Resolver, SSI ve enkoder geri beslemeli servo sistemler"]
+  - [Endüstriyel haberleşme, "EtherCAT, CiA 402, Modbus TCP, RS-485; ST ve FBD ile PLC mantığı"]
+  - [HMI ve doğrulama, "Gömülü Linux üzerinde Qt/QML, Python test otomasyonu, dijital ikiz ve HIL"]
+
+experience:
+  - dates: [Nis 2026, Halen]
+    current: true
+    org: Digitest Savunma ve Havacılık
+    role: Gömülü Yazılım Mühendisi · Ar-Ge
+    sector: Savunma ve havacılık
+    text: >-
+      Resolver, SSI ve enkoder geri beslemeli servo sistemler için hareket kontrolü: hız, konum,
+      ivme ve frenleme kontrolü, güvenli hareket sınırları ve kontrol modları arasında kesintisiz
+      geçiş. PLC'ler ve servo sürücülerle EtherCAT / CiA 402 ve Modbus TCP entegrasyonu, ST ve FBD
+      ile modüler PLC mantığı ve durum makineleri, dijital ikiz ve HIL testleri ve Python test
+      otomasyonu.
+  - dates: [Ağu 2025, Eyl 2026]
+    org: Serbest çalışma
+    role: Gömülü Yazılım Danışmanı · Yarı zamanlı
+    sector: Gıda sektörü
+    text: Gıda sektöründeki müşterilere gömülü yazılım danışmanlığı.
+  - dates: [Ağu 2024, Ağu 2025]
+    org: KTS Ltd
+    role: Gömülü Yazılım Mühendisi
+    sector: Otomotiv
+    text: >-
+      Gömülü Linux üzerinde C/C++ yazılım ve farklı hedef kartlar için çapraz derlenen Qt/QML
+      HMI'lar. UART, I2C ve SPI çevre birimleriyle ESP32 firmware'i, Nextion ekranlı HMI'lar ve
+      Firebase'e bağlı cihazlar.
+  - dates: [Oca 2024, Ağu 2024]
+    org: Proted
+    role: Gömülü Yazılım Mühendisi
+    sector: Medikal · Rehabilitasyon
+    text: >-
+      Cortex-M0, M4 ve M33 üzerinde STM32 firmware'i: BLE bağlantısı, IMU sensör verisi işleme,
+      bootloader mimarisi ve firmware güncelleme, ADC / PWM / DMA / timer / enkoder sürücüleri,
+      gerçek zamanlı çalışma ve düşük güç optimizasyonu.
+  - dates: [Tem 2021, Ara 2023]
+    org: Özel sektör Ar-Ge
+    role: Gömülü Sistemler Mühendisi
+    sector: Savunma · Endüstri · Medikal
+    text: >-
+      Savunma, endüstriyel ve medikal ürünler için donanım ve firmware: PWM, ADC, DAC, timer, DMA,
+      kesmeler ve I2C / SPI / UART / RS-485 üzerinde sürücü ve uygulama katmanları; RF birimleri,
+      motor kontrolü ve taşınabilir güç sistemleri; mevcut firmware'de hata ayıklama ve revizyon.
+  - dates: ["2016", "2020"]
+    org: Erciyes Üniversitesi
+    role: Lisans · Elektrik-Elektronik Mühendisliği
+    sector: Eğitim
+    text: "Bitirme projesi: elektroporasyon cihazının tasarımı ve gömülü yazılımı."

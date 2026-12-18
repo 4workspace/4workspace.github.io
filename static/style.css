@@ -70,6 +70,11 @@ ul,ol{margin:0;padding:0;list-style:none}
   background:transparent;color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s,background .15s}
 .icon-btn:hover{color:var(--text);border-color:var(--stroke-2);background:var(--surface-2)}
 [data-theme="dark"] .i-moon,[data-theme="light"] .i-sun{display:none}
+.lang{display:flex;gap:2px;height:38px;padding:3px;border:1px solid var(--stroke);border-radius:10px}
+.lang a{display:grid;place-items:center;min-width:30px;padding:0 6px;border-radius:7px;font:500 12px/1 var(--mono);
+  letter-spacing:.06em;color:var(--muted);transition:color .15s,background .15s}
+.lang a:hover{color:var(--text);background:var(--surface-2)}
+.lang a[aria-current]{color:var(--accent);background:var(--accent-soft)}
 
 /* ---------- shared bits ---------- */
 .kicker{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 12px/1.4 var(--mono);letter-spacing:.12em;
@@ -254,6 +259,18 @@ ul,ol{margin:0;padding:0;list-style:none}
   .lb-nav{top:auto;bottom:14px;transform:none}
   .pager{grid-template-columns:1fr}
   .foot-in{flex-direction:column}
+}
+@media (max-width:400px){
+  .nav-in{gap:12px}
+  .brand{gap:8px}
+  .brand-name{white-space:nowrap}
+  .nav-actions{gap:4px}
+  .icon-btn{width:34px;height:34px}
+  .lang{height:34px;padding:2px}
+  .lang a{min-width:26px;padding:0 4px}
+}
+@media (max-width:359px){
+  .nav-actions a.icon-btn{display:none}   /* GitHub / LinkedIn stay in the contact section and footer */
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}

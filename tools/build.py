@@ -10,6 +10,12 @@ Content:
     projects/<slug>/index.md       front matter + Markdown body
     projects/<slug>/media/         images / animated WebP / MP4 (see tools/import_media.py)
     projects/<slug>/files/         downloadable artifacts (PDF, ZIP, STEP, Gerber, ...)
+
+Turkish edition (served under /tr/, with an EN | TR switch in the header):
+    site.tr.yml                    Turkish values for site.yml; keys left out stay English
+    projects/<slug>/index.tr.md    Turkish front matter + body; keys left out stay English.
+                                   Gallery captions, link labels and file labels are matched to the
+                                   English entries by file / url, so order and media come from index.md.
 """
 from __future__ import annotations
 
@@ -31,6 +37,62 @@ VIDEO_EXT = {".mp4", ".webm"}
 
 def esc(value) -> str:
     return html.escape(str(value), quote=True)
+
+
+# --------------------------------------------------------------------------- #
+# Languages
+# --------------------------------------------------------------------------- #
+LANGS = ("en", "tr")                  # the first one is the default, served at /
+PREFIX = {"en": "", "tr": "/tr"}
+LOCALE = {"en": "en_US", "tr": "tr_TR"}
+LANG_NAME = {"en": "English", "tr": "Türkçe"}
+
+UI = {
+    "en": {
+        "skip": "Skip to content", "sections": "Sections", "language": "Language",
+        "projects": "Projects", "experience": "Experience", "contact": "Contact",
+        "get_in_touch": "Get in touch",
+        "contact_text": "Open to conversations about embedded systems, motion control and hardware projects.",
+        "linkedin_cta": "Connect on LinkedIn", "github_cta": "Follow on GitHub",
+        "github_profile": "GitHub profile", "linkedin_profile": "LinkedIn profile",
+        "theme": "Switch colour theme",
+        "year": "Year", "role": "Role", "specs": "Specifications", "downloads": "Downloads", "links": "Links",
+        "gallery": "Gallery", "all_projects": "All projects", "previous": "Previous", "next": "Next",
+        "more_projects": "More projects", "open_viewer": "Open media viewer", "open": "Open {}",
+        "viewer": "Media viewer", "close": "Close", "speed": "{}× speed",
+        "image": ("image", "images"), "video": ("video", "videos"), "file": ("file", "files"),
+        "nf_title": "Page not found", "nf_text": "The page you are looking for does not exist.",
+        "nf_back": "Back to the portfolio",
+    },
+    "tr": {
+        "skip": "İçeriğe geç", "sections": "Bölümler", "language": "Dil",
+        "projects": "Projeler", "experience": "Deneyim", "contact": "İletişim",
+        "get_in_touch": "İletişime geçin",
+        "contact_text": "Gömülü sistemler, hareket kontrolü ve donanım projeleri üzerine konuşmaya açığım.",
+        "linkedin_cta": "LinkedIn’de bağlantı kurun", "github_cta": "GitHub’da takip edin",
+        "github_profile": "GitHub profili", "linkedin_profile": "LinkedIn profili",
+        "theme": "Renk temasını değiştir",
+        "year": "Yıl", "role": "Rol", "specs": "Özellikler", "downloads": "İndirmeler", "links": "Bağlantılar",
+        "gallery": "Galeri", "all_projects": "Tüm projeler", "previous": "Önceki", "next": "Sonraki",
+        "more_projects": "Diğer projeler", "open_viewer": "Medya görüntüleyiciyi aç", "open": "Aç: {}",
+        "viewer": "Medya görüntüleyici", "close": "Kapat", "speed": "{}× hız",
+        # Turkish nouns stay singular after a number
+        "image": ("görsel", "görsel"), "video": ("video", "video"), "file": ("dosya", "dosya"),
+        "nf_title": "Sayfa bulunamadı", "nf_text": "Aradığınız sayfa mevcut değil.",
+        "nf_back": "Portfolyoya dön",
+    },
+}
+
+
+def num(lang: str, value: float) -> str:
+    """1.5 -> '1.5' in English, '1,5' in Turkish."""
+    s = f"{value:g}"
+    return s.replace(".", ",") if lang == "tr" else s
+
+
+def counted(lang: str, n: int, key: str) -> str:
+    one, many = UI[lang][key]
+    return f"{n} {one if n == 1 else many}"
 
 
 # --------------------------------------------------------------------------- #
@@ -123,9 +185,37 @@ def media_item(project_dir: Path, slug: str, name: str, caption: str = "", speed
             "fit": "contain" if transparent else "cover"}
 
 
-def load_project(project_dir: Path) -> dict:
+def localise_meta(meta: dict, local: dict, slug: str, lang: str) -> dict:
+    """English front matter with the translated values from index.<lang>.md laid over it."""
+    out = dict(meta)
+    for key in ("title", "summary", "category", "role", "status", "tags", "specs"):
+        if key in local:
+            out[key] = local[key]
+    for key, ident, field in (("gallery", "file", "caption"), ("links", "url", "label"),
+                              ("files", "file", "label")):
+        if not meta.get(key) or not local.get(key):
+            continue
+        texts = {e[ident]: e.get(field, "") for e in local[key]}
+        for e in meta[key]:
+            if e.get(field) and e[ident] not in texts:
+                print(f"  ! {slug}: no {lang} {field} for {key} entry {e[ident]}")
+        out[key] = [dict(e, **{field: texts[e[ident]]}) if e[ident] in texts else e for e in meta[key]]
+    return out
+
+
+def load_project(project_dir: Path, lang: str = LANGS[0]) -> dict:
     meta, body = read_front_matter(project_dir / "index.md")
     slug = project_dir.name
+    sort_title = meta["title"]       # every language lists the projects in the English order
+    fallback = False
+    if lang != LANGS[0]:
+        local_file = project_dir / f"index.{lang}.md"
+        if local_file.exists():
+            local, body = read_front_matter(local_file)
+            meta = localise_meta(meta, local, slug, lang)
+        else:
+            print(f"  ! {slug}: no index.{lang}.md, the {lang} page uses the English text")
+            fallback = True
     media_dir = project_dir / "media"
     if meta.get("gallery"):
         entries = [(g["file"], g.get("caption", ""), g.get("speed", 1.0)) for g in meta["gallery"]]
@@ -158,32 +248,53 @@ def load_project(project_dir: Path) -> dict:
         "year": meta.get("year", ""), "category": meta.get("category", ""), "role": meta.get("role", ""),
         "status": meta.get("status", ""), "icon": meta.get("icon", "chip"), "order": meta.get("order", 99),
         "tags": meta.get("tags", []), "specs": meta.get("specs", {}) or {}, "links": meta.get("links", []),
-        "media": media, "cover": cover, "hero": hero or cover, "files": files,
+        "media": media, "cover": cover, "hero": hero or cover, "files": files, "fallback": fallback,
+        "sort_title": sort_title,
         "body": markdown.markdown(body, extensions=["extra", "sane_lists", "smarty"]),
     }
+
+
+def load_site(lang: str) -> dict:
+    site = yaml.safe_load((ROOT / "site.yml").read_text(encoding="utf-8"))
+    local_file = ROOT / f"site.{lang}.yml"
+    if lang != LANGS[0] and local_file.exists():
+        site.update(yaml.safe_load(local_file.read_text(encoding="utf-8")) or {})
+    return site
 
 
 # --------------------------------------------------------------------------- #
 # Templates
 # --------------------------------------------------------------------------- #
-def page(site: dict, title: str, description: str, body: str, path: str, image: str, css_v: str) -> str:
+def page(site: dict, lang: str, title: str, description: str, body: str, path: str, image: str,
+         css_v: str, alt: dict | None = None) -> str:
+    """`path` is this page's site-relative URL; `alt` maps each language to the same page in that
+    language (used for the language switch and hreflang links). Pages without one (404) get no
+    canonical / hreflang links and switch to the home page of the other language."""
     full_title = title if title == site["name"] else f"{title} · {site['name']}"
-    url = site["url"].rstrip("/") + path
-    img = site["url"].rstrip("/") + image
+    base = site["url"].rstrip("/")
+    url = base + path
+    img = base + image
+    switch = alt or {l: PREFIX[l] + "/" for l in LANGS}
+    links = ""
+    if alt:
+        links = f'<link rel="canonical" href="{esc(url)}">\n' + "".join(
+            f'<link rel="alternate" hreflang="{l}" href="{esc(base + alt[l])}">\n' for l in LANGS) \
+            + f'<link rel="alternate" hreflang="x-default" href="{esc(base + alt[LANGS[0]])}">\n'
+    locales = f'<meta property="og:locale" content="{LOCALE[lang]}">\n' + "".join(
+        f'<meta property="og:locale:alternate" content="{LOCALE[l]}">\n' for l in LANGS if l != lang)
     return f"""<!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="{lang}" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(full_title)}</title>
 <meta name="description" content="{esc(description)}">
-<link rel="canonical" href="{esc(url)}">
-<meta property="og:type" content="website">
+{links}<meta property="og:type" content="website">
 <meta property="og:title" content="{esc(full_title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{esc(url)}">
 <meta property="og:image" content="{esc(img)}">
-<meta name="twitter:card" content="summary_large_image">
+{locales}<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1017">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -191,8 +302,8 @@ def page(site: dict, title: str, description: str, body: str, path: str, image: 
 <script>(function(){{var t;try{{t=localStorage.getItem("theme")}}catch(e){{}}if(t!=="light"&&t!=="dark"){{t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}}document.documentElement.setAttribute("data-theme",t)}})();</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-{header(site)}
+<a class="skip" href="#main">{esc(UI[lang]['skip'])}</a>
+{header(site, lang, switch)}
 <main id="main">
 {body}
 </main>
@@ -203,17 +314,27 @@ def page(site: dict, title: str, description: str, body: str, path: str, image: 
 """
 
 
-def header(site: dict) -> str:
+def lang_switch(lang: str, alt: dict) -> str:
+    current = ' aria-current="page"'
+    links = "".join(
+        f'<a href="{esc(alt[l])}" hreflang="{l}" lang="{l}" title="{LANG_NAME[l]}"'
+        f'{current if l == lang else ""}>{l.upper()}</a>' for l in LANGS)
+    return f'<div class="lang" role="group" aria-label="{esc(UI[lang]["language"])}">{links}</div>'
+
+
+def header(site: dict, lang: str, alt: dict) -> str:
+    t, pre = UI[lang], PREFIX[lang]
     return f"""<header class="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">AÇ</span><span class="brand-name">{esc(site['name'])}</span></a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="/#projects">Projects</a><a href="/#experience">Experience</a><a href="/#contact">Contact</a>
+    <a class="brand" href="{pre}/"><span class="mark" aria-hidden="true">AÇ</span><span class="brand-name">{esc(site['name'])}</span></a>
+    <nav class="nav-links" aria-label="{esc(t['sections'])}">
+      <a href="{pre}/#projects">{esc(t['projects'])}</a><a href="{pre}/#experience">{esc(t['experience'])}</a><a href="{pre}/#contact">{esc(t['contact'])}</a>
     </nav>
     <div class="nav-actions">
-      <a class="icon-btn" href="{esc(site['links']['github'])}" aria-label="GitHub profile">{icon('github', 18)}</a>
-      <a class="icon-btn" href="{esc(site['links']['linkedin'])}" aria-label="LinkedIn profile">{icon('linkedin', 18)}</a>
-      <button class="icon-btn theme-toggle" type="button" aria-label="Switch colour theme">{icon('sun', 18, 'icon i-sun')}{icon('moon', 18, 'icon i-moon')}</button>
+      {lang_switch(lang, alt)}
+      <a class="icon-btn" href="{esc(site['links']['github'])}" aria-label="{esc(t['github_profile'])}">{icon('github', 18)}</a>
+      <a class="icon-btn" href="{esc(site['links']['linkedin'])}" aria-label="{esc(t['linkedin_profile'])}">{icon('linkedin', 18)}</a>
+      <button class="icon-btn theme-toggle" type="button" aria-label="{esc(t['theme'])}">{icon('sun', 18, 'icon i-sun')}{icon('moon', 18, 'icon i-moon')}</button>
     </div>
   </div>
 </header>"""
@@ -257,26 +378,31 @@ def media_tag(m: dict, thumb: bool, alt: str, eager: bool = False) -> str:
             f'height="{m["h"]}" loading="{loading}" decoding="async">')
 
 
-def media_counts(project: dict) -> str:
+def media_counts(project: dict, lang: str) -> str:
     n_img = sum(1 for m in project["media"] if m["type"] == "image")
     n_vid = sum(1 for m in project["media"] if m["type"] == "video")
     parts = []
     if n_img:
-        parts.append(f"{n_img} image{'s' if n_img > 1 else ''}")
+        parts.append(counted(lang, n_img, "image"))
     if n_vid:
-        parts.append(f"{n_vid} video{'s' if n_vid > 1 else ''}")
+        parts.append(counted(lang, n_vid, "video"))
     if project["files"]:
-        parts.append(f"{len(project['files'])} file{'s' if len(project['files']) > 1 else ''}")
+        parts.append(counted(lang, len(project["files"]), "file"))
     return " · ".join(parts)
 
 
-def card(p: dict) -> str:
+def text_lang(p: dict) -> str:
+    """Marks English text shown on a page of another language (project without a translation)."""
+    return f' lang="{LANGS[0]}"' if p["fallback"] else ""
+
+
+def card(p: dict, lang: str) -> str:
     stage = media_tag(p["cover"], True, p["title"]) if p["cover"] else placeholder(p)
-    counts = media_counts(p)
+    counts = media_counts(p, lang)
     badge = f'<span class="stage-badge">{esc(counts)}</span>' if counts else ""
-    return f"""<a class="card" href="/projects/{p['slug']}/">
+    return f"""<a class="card" href="{PREFIX[lang]}/projects/{p['slug']}/">
   <div class="stage">{stage}{badge}</div>
-  <div class="card-body">
+  <div class="card-body"{text_lang(p)}>
     <div class="kicker"><span>{esc(p['category'])}</span><span>{esc(p['year'])}</span></div>
     <h3>{esc(p['title'])}</h3>
     <p>{esc(p['summary'])}</p>
@@ -302,15 +428,23 @@ def timeline(site: dict) -> str:
     return '<ol class="timeline">' + "".join(items) + "</ol>"
 
 
-def home(site: dict, projects: list[dict]) -> str:
+def banner_src(lang: str, mode: str) -> str:
+    """Banner artwork for a language (static/banner-<lang>-<mode>.svg), English if there is none."""
+    name = f"banner-{lang}-{mode}.svg"
+    return f"/static/{name}" if lang != LANGS[0] and (ROOT / "static" / name).exists() \
+        else f"/static/banner-{mode}.svg"
+
+
+def home(site: dict, projects: list[dict], lang: str) -> str:
+    t = UI[lang]
     focus = "".join(f'<li><span class="focus-k">{esc(k)}</span><span>{esc(v)}</span></li>'
                     for k, v in site["focus"])
-    cards = "\n".join(card(p) for p in projects)
+    cards = "\n".join(card(p, lang) for p in projects)
     return f"""<section class="wrap hero">
   <h1 class="sr-only">{esc(site['name'])}, {esc(site['role'])}</h1>
   <div class="banner">
-    <img class="only-dark" src="/static/banner-dark.svg" alt="" width="840" height="240">
-    <img class="only-light" src="/static/banner-light.svg" alt="" width="840" height="240">
+    <img class="only-dark" src="{banner_src(lang, 'dark')}" alt="" width="840" height="240">
+    <img class="only-light" src="{banner_src(lang, 'light')}" alt="" width="840" height="240">
   </div>
   <div class="intro">
     <p class="lead">{esc(site['about'])}</p>
@@ -318,36 +452,38 @@ def home(site: dict, projects: list[dict]) -> str:
   </div>
 </section>
 <section class="wrap section" id="projects">
-  {section_title("01", "Projects")}
+  {section_title("01", t["projects"])}
   <div class="grid">
 {cards}
   </div>
 </section>
 <section class="wrap section" id="experience">
-  {section_title("02", "Experience")}
+  {section_title("02", t["experience"])}
   {timeline(site)}
 </section>
 <section class="wrap section" id="contact">
-  {section_title("03", "Get in touch")}
-  <p class="contact-text">Open to conversations about embedded systems, motion control and hardware projects.</p>
+  {section_title("03", t["get_in_touch"])}
+  <p class="contact-text">{esc(t["contact_text"])}</p>
   <div class="contact-btns">
-    <a class="pill" href="{esc(site['links']['linkedin'])}">{icon('linkedin', 18)}<span>Connect on LinkedIn</span>{icon('arrow', 15, 'icon pill-arrow')}</a>
-    <a class="pill" href="{esc(site['links']['github'])}">{icon('github', 18)}<span>Follow on GitHub</span>{icon('arrow', 15, 'icon pill-arrow')}</a>
+    <a class="pill" href="{esc(site['links']['linkedin'])}">{icon('linkedin', 18)}<span>{esc(t["linkedin_cta"])}</span>{icon('arrow', 15, 'icon pill-arrow')}</a>
+    <a class="pill" href="{esc(site['links']['github'])}">{icon('github', 18)}<span>{esc(t["github_cta"])}</span>{icon('arrow', 15, 'icon pill-arrow')}</a>
   </div>
 </section>"""
 
 
-def project_page(p: dict, prev: dict | None, nxt: dict | None) -> str:
+def project_page(p: dict, prev: dict | None, nxt: dict | None, lang: str) -> str:
+    t, pre = UI[lang], PREFIX[lang]
     status = f'<span class="status">{esc(p["status"])}</span>' if p["status"] else ""
     h = p["hero"]
     hero_idx = p["media"].index(h) if h in p["media"] else -1
-    attrs = f' data-open="{hero_idx}" role="button" tabindex="0" aria-label="Open media viewer"' \
+    attrs = f' data-open="{hero_idx}" role="button" tabindex="0" aria-label="{esc(t["open_viewer"])}"' \
         if hero_idx >= 0 else ""
     if h and h["type"] == "video":
         # autoplays muted and looped (paused by site.js for prefers-reduced-motion)
         poster = f' poster="{esc(h["poster"])}"' if h["poster"] else ""
         speed = h.get("speed", 1)
-        badge = f'<span class="speed-badge">{speed:g}× speed</span>' if speed != 1 else ""
+        badge = f'<span class="speed-badge">{esc(t["speed"].format(num(lang, speed)))}</span>' \
+            if speed != 1 else ""
         hero = (f'<figure class="stage stage-hero is-video"{attrs}>'
                 f'<video class="fit-cover hero-video" src="{esc(h["src"])}"{poster} data-speed="{speed:g}" '
                 f'autoplay muted loop playsinline preload="auto" aria-label="{esc(h["caption"] or p["title"])}">'
@@ -357,42 +493,44 @@ def project_page(p: dict, prev: dict | None, nxt: dict | None) -> str:
     else:
         hero = f'<figure class="stage stage-hero">{placeholder(p, True)}</figure>'
 
-    facts = [("Year", p["year"]), ("Role", p["role"])] + list(p["specs"].items())
+    facts = [(t["year"], p["year"]), (t["role"], p["role"])] + list(p["specs"].items())
     specs = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in facts if v)
-    side = [f'<div class="panel"><h2 class="panel-t">Specifications</h2><dl class="specs">{specs}</dl></div>']
+    side = [f'<div class="panel"{text_lang(p)}><h2 class="panel-t">{esc(t["specs"])}</h2>'
+            f'<dl class="specs">{specs}</dl></div>']
     if p["files"]:
         rows = "".join(
             f'<li><a href="{esc(f["url"])}" download>{icon("file", 18)}<span class="f-name">{esc(f["name"])}</span>'
             f'<span class="f-meta">{esc(f["ext"])} · {esc(f["size"])}</span>{icon("download", 16, "icon f-dl")}</a></li>'
             for f in p["files"])
-        side.append(f'<div class="panel"><h2 class="panel-t">Downloads</h2><ul class="files">{rows}</ul></div>')
+        side.append(f'<div class="panel"><h2 class="panel-t">{esc(t["downloads"])}</h2><ul class="files">{rows}</ul></div>')
     if p["links"]:
         rows = "".join(f'<li><a href="{esc(l["url"])}">{icon("link", 16)}<span>{esc(l["label"])}</span>'
                        f'{icon("arrow", 14, "icon pill-arrow")}</a></li>' for l in p["links"])
-        side.append(f'<div class="panel"><h2 class="panel-t">Links</h2><ul class="links">{rows}</ul></div>')
+        side.append(f'<div class="panel"><h2 class="panel-t">{esc(t["links"])}</h2><ul class="links">{rows}</ul></div>')
 
     gallery = ""
     if len(p["media"]) > 1:
         tiles = "".join(
-            f'<figure class="tile" data-open="{i}" role="button" tabindex="0" aria-label="Open {esc(m["caption"] or p["title"])}">'
+            f'<figure class="tile" data-open="{i}" role="button" tabindex="0" '
+            f'aria-label="{esc(t["open"].format(m["caption"] or p["title"]))}">'
             f'<div class="stage">{media_tag(m, True, m["caption"] or p["title"])}</div>'
             + (f'<figcaption>{esc(m["caption"])}</figcaption>' if m["caption"] else "") + "</figure>"
             for i, m in enumerate(p["media"]))
-        gallery = f'<section class="section">{section_title("", "Gallery", media_counts(p))}' \
+        gallery = f'<section class="section">{section_title("", t["gallery"], media_counts(p, lang))}' \
                   f'<div class="gallery">{tiles}</div></section>'
 
-    pager = '<nav class="pager" aria-label="More projects">'
-    pager += (f'<a class="pg prev" href="/projects/{prev["slug"]}/">{icon("prev", 18)}<span><small>Previous</small>'
-              f'{esc(prev["title"])}</span></a>' if prev else "<span></span>")
-    pager += (f'<a class="pg next" href="/projects/{nxt["slug"]}/"><span><small>Next</small>{esc(nxt["title"])}'
-              f'</span>{icon("next", 18)}</a>' if nxt else "<span></span>")
+    pager = f'<nav class="pager" aria-label="{esc(t["more_projects"])}">'
+    pager += (f'<a class="pg prev" href="{pre}/projects/{prev["slug"]}/">{icon("prev", 18)}<span>'
+              f'<small>{esc(t["previous"])}</small>{esc(prev["title"])}</span></a>' if prev else "<span></span>")
+    pager += (f'<a class="pg next" href="{pre}/projects/{nxt["slug"]}/"><span><small>{esc(t["next"])}</small>'
+              f'{esc(nxt["title"])}</span>{icon("next", 18)}</a>' if nxt else "<span></span>")
     pager += "</nav>"
 
     data = json.dumps([{k: m.get(k, "") for k in ("type", "src", "poster", "caption", "w", "h", "speed")}
                        for m in p["media"]], ensure_ascii=False).replace("</", "<\\/")
     return f"""<div class="wrap project">
-  <a class="back" href="/#projects">{icon('back', 16)}<span>All projects</span></a>
-  <header class="p-head">
+  <a class="back" href="{pre}/#projects">{icon('back', 16)}<span>{esc(t['all_projects'])}</span></a>
+  <header class="p-head"{text_lang(p)}>
     <div class="kicker"><span>{esc(p['category'])}</span><span>{esc(p['year'])}</span>{status}</div>
     <h1>{esc(p['title'])}</h1>
     <p class="lead">{esc(p['summary'])}</p>
@@ -400,57 +538,72 @@ def project_page(p: dict, prev: dict | None, nxt: dict | None) -> str:
   </header>
   {hero}
   <div class="p-grid">
-    <article class="prose">{p['body']}</article>
+    <article class="prose"{text_lang(p)}>{p['body']}</article>
     <aside class="side">{''.join(side)}</aside>
   </div>
   {gallery}
   {pager}
 </div>
-<dialog class="lightbox" aria-label="Media viewer">
-  <div class="lb-top"><span class="lb-count"></span><button class="icon-btn lb-close" type="button" aria-label="Close">{icon('close', 20)}</button></div>
+<dialog class="lightbox" aria-label="{esc(t['viewer'])}">
+  <div class="lb-top"><span class="lb-count"></span><button class="icon-btn lb-close" type="button" aria-label="{esc(t['close'])}">{icon('close', 20)}</button></div>
   <div class="lb-stage"></div>
   <p class="lb-cap"></p>
-  <button class="icon-btn lb-nav lb-prev" type="button" aria-label="Previous">{icon('prev', 22)}</button>
-  <button class="icon-btn lb-nav lb-next" type="button" aria-label="Next">{icon('next', 22)}</button>
+  <button class="icon-btn lb-nav lb-prev" type="button" aria-label="{esc(t['previous'])}">{icon('prev', 22)}</button>
+  <button class="icon-btn lb-nav lb-next" type="button" aria-label="{esc(t['next'])}">{icon('next', 22)}</button>
 </dialog>
 <script type="application/json" id="media-data">{data}</script>"""
 
 
 # --------------------------------------------------------------------------- #
+def not_found(site: dict, v: str) -> str:
+    """One 404 page serves every URL (GitHub Pages), so it carries both languages."""
+    en, tr = UI["en"], UI["tr"]
+    body = (f'<div class="wrap section notfound"><p class="kicker"><span>404</span></p>'
+            f'<h1>{esc(en["nf_title"])}</h1><p class="lead">{esc(en["nf_text"])}</p>'
+            f'<p class="lead" lang="tr">{esc(tr["nf_title"])}. {esc(tr["nf_text"])}</p>'
+            f'<div class="contact-btns"><a class="pill" href="/">{esc(en["nf_back"])}</a>'
+            f'<a class="pill" href="{PREFIX["tr"]}/" lang="tr">{esc(tr["nf_back"])}</a></div></div>')
+    return page(site, "en", en["nf_title"], site["description"], body, "/404.html", "/static/og.png", v)
+
+
 def main() -> None:
-    site = yaml.safe_load((ROOT / "site.yml").read_text(encoding="utf-8"))
-    projects = sorted((load_project(d) for d in sorted((ROOT / "projects").iterdir())
-                       if (d / "index.md").exists()), key=lambda p: (p["order"], p["title"]))
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "static", OUT / "static")
     v = hashlib.sha1(b"".join((ROOT / "static" / f).read_bytes()
                               for f in ("style.css", "site.js"))).hexdigest()[:8]
+    project_dirs = [d for d in sorted((ROOT / "projects").iterdir()) if (d / "index.md").exists()]
 
-    (OUT / "index.html").write_text(
-        page(site, site["name"], site["description"], home(site, projects), "/", "/static/og.png", v),
-        encoding="utf-8")
-    for i, p in enumerate(projects):
-        dest = OUT / "projects" / p["slug"]
-        dest.mkdir(parents=True)
-        for sub in ("media", "files"):
-            if (p["dir"] / sub).exists():
-                shutil.copytree(p["dir"] / sub, dest / sub)
-        og = p["cover"]["src"] if p["cover"] and p["cover"]["type"] == "image" else "/static/og.png"
-        if p["hero"] and p["hero"]["type"] == "video" and p["hero"].get("poster") and og == "/static/og.png":
-            og = p["hero"]["poster"]
-        prev = projects[i - 1] if i > 0 else None
-        nxt = projects[i + 1] if i + 1 < len(projects) else None
-        (dest / "index.html").write_text(
-            page(site, p["title"], p["summary"], project_page(p, prev, nxt), f"/projects/{p['slug']}/", og, v),
+    for lang in LANGS:
+        site = load_site(lang)
+        projects = sorted((load_project(d, lang) for d in project_dirs), key=lambda p: (p["order"], p["sort_title"]))
+        pre = PREFIX[lang]
+        root = OUT / pre.strip("/")
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "index.html").write_text(
+            page(site, lang, site["name"], site["description"], home(site, projects, lang), f"{pre}/",
+                 "/static/og.png", v, {l: f"{PREFIX[l]}/" for l in LANGS}),
             encoding="utf-8")
-    (OUT / "404.html").write_text(page(site, "Not found", site["description"],
-        '<div class="wrap section notfound"><p class="kicker"><span>404</span></p><h1>Page not found</h1>'
-        '<p class="lead">The page you are looking for does not exist.</p>'
-        '<a class="pill" href="/">Back to the portfolio</a></div>', "/404.html", "/static/og.png", v),
-        encoding="utf-8")
+        for i, p in enumerate(projects):
+            dest = root / "projects" / p["slug"]
+            dest.mkdir(parents=True)
+            if lang == LANGS[0]:            # media and files are shared by every language
+                for sub in ("media", "files"):
+                    if (p["dir"] / sub).exists():
+                        shutil.copytree(p["dir"] / sub, dest / sub)
+            og = p["cover"]["src"] if p["cover"] and p["cover"]["type"] == "image" else "/static/og.png"
+            if p["hero"] and p["hero"]["type"] == "video" and p["hero"].get("poster") and og == "/static/og.png":
+                og = p["hero"]["poster"]
+            prev = projects[i - 1] if i > 0 else None
+            nxt = projects[i + 1] if i + 1 < len(projects) else None
+            alt = {l: f"{PREFIX[l]}/projects/{p['slug']}/" for l in LANGS}
+            (dest / "index.html").write_text(
+                page(site, lang, p["title"], p["summary"], project_page(p, prev, nxt, lang),
+                     f"{pre}/projects/{p['slug']}/", og, v, alt),
+                encoding="utf-8")
+        print(f"built {len(projects)} projects ({lang}) -> {root.relative_to(ROOT)}/")
+    (OUT / "404.html").write_text(not_found(load_site(LANGS[0]), v), encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
-    print(f"built {len(projects)} projects -> {OUT.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":

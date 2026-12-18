@@ -12,6 +12,15 @@
     });
   }
 
+  /* ---------- language switch: stay on the same section of the page ---------- */
+  document.querySelectorAll(".lang a").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (a.hasAttribute("aria-current")) { e.preventDefault(); return; }
+      var href = a.getAttribute("href");
+      if (location.hash && href.indexOf("#") < 0) a.setAttribute("href", href + location.hash);
+    });
+  });
+
   /* ---------- playback speed (data-speed) ---------- */
   function setSpeed(v, s) {
     if (!(s > 0) || s === 1) return;
