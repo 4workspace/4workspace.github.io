@@ -27,6 +27,14 @@ gallery:
     caption: Top view. Every component sits on one side for automated assembly.
   - file: aq-angle.webp
     caption: SGX-4NH3 gas cell, SCD43 CO₂ sensor and ESP32-C3 module
+  - file: aq-v1-board-in-base.webp
+    caption: The board in the base of the BOPLA BL 855530 L enclosure, lid removed
+  - file: aq-v1-enclosure-open.webp
+    caption: "Enclosure open: the base with the board (left) and the lid turned over (right)"
+  - file: aq-v1-enclosure-closed.webp
+    caption: >-
+      Enclosure closed, with the lid shown 80 % transparent. The tallest parts, the pin
+      headers, clear the inside of the lid by about 8 mm.
 ---
 
 ## Overview
