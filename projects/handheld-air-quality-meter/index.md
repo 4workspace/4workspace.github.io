@@ -11,7 +11,7 @@ status: Layout complete
 icon: air
 order: 1
 tags: [KiCad, STM32U0, Bluetooth LE, Low power, E-paper, Analog front end, FreeCAD]
-cover: aq4-enclosure.webp
+cover: aq4-pcba-in-enclosure.webp
 specs:
   MCU: STM32U083CCT6, data logging to internal flash
   Gas sensing: Amphenol SGX PS1-NH3-100 cell (0–100 ppm) · LMP91000 · ADS1115
@@ -25,16 +25,19 @@ specs:
   PCB: 2 layers, 211 vias, DRC clean
   Tools: KiCad 10, FreeCAD, SolidCraft
 gallery:
-  - file: aq4-enclosure.webp
+  - file: aq4-pcba-in-enclosure.webp
     caption: >-
-      Board in the BOPLA BS 801 enclosure (SolidCraft model). The lid is turned over with the
-      board screwed to it; the base with the battery compartment is shown transparent.
-  - file: aq4-top-copper.webp
+      PCBA screwed into the lid of the BOPLA BS 801 enclosure. The MLX90641 thermal camera sits
+      on its carrier plate at the end wall; the micro blower next to it blows out through the
+      side-wall slots.
+  - file: aq4-enclosure-open.webp
     caption: >-
-      Top copper after routing (ground pour hidden). The slot near the lower edge passes the
-      display and keypad flex cables.
-  - file: aq4-bottom-copper.webp
-    caption: Bottom copper (ground pour hidden)
+      Enclosure open: the base with the battery compartment (left) and the lid with the board
+      (right)
+  - file: aq4-enclosure-closed.webp
+    caption: >-
+      Enclosure closed, with the lid and base shown 80 % transparent. Seen from the battery side,
+      which the board's components face.
 ---
 
 ## Overview
